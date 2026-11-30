@@ -6,15 +6,31 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Install GameCI CLI
         run: |
           curl -sL -o game-ci.tar.gz https://github.com/game-ci/cli/releases/download/v0.1.72/game-ci-linux-x64.tar.gz
           tar xzf game-ci.tar.gz ./game-ci
           echo "$PWD" >> $GITHUB_PATH
-      - name: Dump help
+
+      - name: Build via CLI
         run: |
-          game-ci --help || true
-          echo "=========== BUILD HELP ==========="
-          game-ci build --help || true
-          echo "=========== ACTIVATE HELP ==========="
-          game-ci activate --help || true
+          game-ci build --docker --dockerShmSize=1025m \
+            --engine=unity --targetPlatform=WebGL \
+            --buildMethod=BuildManager.BuildWebGL \
+            --engineVersion=6000.6.0f1 \
+            --projectPath=. \
+            --buildsPath=Builds \
+            --dockerIsolationMode=default \
+            --containerRegistryRepository=unityci/editor \
+            --containerRegistryImageVersion=3
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: List build output
+        run: |
+          ls -la Builds/WebGL || true
+          ls -la Builds/WebGL/Build || true
