@@ -123,6 +123,9 @@ jobs:
           buildMethod: BuildManager.BuildWebGL
           # Версия Unity указывается явно: ProjectVersion.txt в .gitignore
           unityVersion: 6000.6.0f1
+          # Image version 4: поддержка entitlement-лицензирования Unity 6
+          # (активация по UNITY_EMAIL/UNITY_PASSWORD)
+          containerRegistryImageVersion: 4
 
       # Сохраняем НАСТОЯЩИЕ скомпилированные файлы во временное облачное хранилище
       - name: Upload WebGL Artifact
