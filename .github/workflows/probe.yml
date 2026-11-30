@@ -14,14 +14,10 @@ jobs:
           tar xzf game-ci.tar.gz ./game-ci
           echo "$PWD" >> $GITHUB_PATH
 
-      - name: Build via CLI
+      - name: Quick activation via CLI (EditMode only)
         run: |
-          game-ci build --docker --dockerShmSize=1025m \
-            --engine=unity --targetPlatform=WebGL \
-            --buildMethod=BuildManager.BuildWebGL \
-            --engineVersion=6000.6.0f1 \
-            --projectPath=. \
-            --buildsPath=Builds \
+          game-ci test --docker --engine=unity --testPlatforms=EditMode \
+            --engineVersion=6000.6.0f1 --coverageEnabled=false \
             --dockerIsolationMode=default \
             --containerRegistryRepository=unityci/editor \
             --containerRegistryImageVersion=3
@@ -30,7 +26,21 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
 
-      - name: List build output
+      - name: Capture license files from container
         run: |
-          ls -la Builds/WebGL || true
-          ls -la Builds/WebGL/Build || true
+          docker ps -a --format "{{.ID}} {{.Image}} {{.Status}}"
+          CID=$(docker ps -a --format "{{.ID}} {{.Image}}" | grep unityci | awk '{print $1}' | head -1)
+          echo "container: $CID"
+          mkdir -p lic
+          docker exec $CID sh -c "ls -la /root/.local/share/unity3d/Unity/ 2>/dev/null; ls -la /usr/share/unity3d/Unity/ 2>/dev/null" || true
+          docker cp ${CID}:/root/.local/share/unity3d/Unity ./lic/home-unity || true
+          docker cp ${CID}:/usr/share/unity3d/Unity ./lic/system-unity || true
+          ls -laR lic || true
+          for f in $(find lic -type f 2>/dev/null); do echo "=== $f ==="; head -c 600 "$f"; echo; done
+
+      - name: Upload license capture
+        uses: actions/upload-artifact@v4
+        with:
+          name: license-capture
+          path: lic/
+          if-no-files-found: ignore
