@@ -92,6 +92,45 @@ jobs:
           name: test-results
           path: artifacts/
 
+  # НОВЫЙ ЭТАП (ЛР №5): Настоящая компиляция игры в облаке
+  build_game:
+    needs: run_tests # Запустится только если тесты из ЛР №4 прошли успешно!
+    runs-on: ubuntu-latest
+    outputs:
+      build_status: ${{ job.status }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          lfs: true # В игре могут быть тяжелые бинарные ассеты
+
+      # Кэшируем Library, чтобы компиляция не шла вечность
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Build-${{ hashFiles('Packages/packages-lock.json', 'Assets/**/*.asmdef') }}
+
+      # Вызываем облачный компилятор Unity 6 от GameCI
+      - name: Build WebGL Player
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: WebGL
+          # Вызов C# метода автоматизации из Лабораторной работы №1!
+          buildMethod: BuildManager.BuildWebGL
+          # Версия Unity указывается явно: ProjectVersion.txt в .gitignore
+          unityVersion: 6000.6.0f1
+
+      # Сохраняем НАСТОЯЩИЕ скомпилированные файлы во временное облачное хранилище
+      - name: Upload WebGL Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebGL-Build
+          path: Builds/WebGL
+
   # ЗАДАЧА 2: Автоматическое зеркалирование в резервный репозиторий
   mirror_repo:
     needs: run_tests # Зеркалирование начнется только после успешных тестов
@@ -114,9 +153,9 @@ jobs:
           git config --local --unset-all "http.https://github.com/.extraheader" || true
           git push --mirror "https://x-access-token:${BACKUP_TOKEN}@github.com/matiksiatik/lr1-unity-build-backup.git"
 
-  # ЭТАП 3: Автоматическая сборка Docker-образа в облако
+  # ЭТАП 4 (ЛР №5): Сборка Docker-образа с НАСТОЯЩЕЙ игрой
   build_docker_image:
-    needs: run_tests # Docker начнет собираться ТОЛЬКО если тесты прошли успешно!
+    needs: build_game # Теперь ждем полноценного билда игры!
     runs-on: ubuntu-latest
     # Разрешаем этой конкретной задаче публиковать пакеты
     permissions:
@@ -126,20 +165,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Create Compressed Placeholders for Docker
-        # Генерируем фейковые .gz файлы, чтобы шаг COPY в Dockerfile не упал
-        # без реального билда Unity
-        run: |
-          mkdir -p Builds/WebGL/Build Builds/WebGL/TemplateData
-          if [ -z "$(ls -A Builds/WebGL/Build)" ]; then
-            echo "<h3>Unity 6 Compressed Game Cloud Layer</h3>" > Builds/WebGL/index.html
-            touch Builds/WebGL/TemplateData/style.css
-            touch Builds/WebGL/Build/WebGL.loader.js
-            touch Builds/WebGL/Build/WebGL.framework.js.gz
-            touch Builds/WebGL/Build/WebGL.wasm.gz
-            touch Builds/WebGL/Build/WebGL.data.gz
-            echo "Создана временная структура сжатых файлов для сборщика Docker."
-          fi
+      # Вместо генерации фейковых заглушек (touch) скачиваем живой билд из задачи build_game!
+      - name: Download WebGL Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: WebGL-Build
+          path: Builds/WebGL
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -149,7 +180,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }} # Системный автоматический токен GitHub
 
       - name: Build and Push Compressed Docker Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Dockerfile
@@ -157,3 +188,27 @@ jobs:
           tags: |
             ghcr.io/matiksiatik/lr1-unity-build:latest
             ghcr.io/matiksiatik/lr1-unity-build:${{ github.sha }}
+
+  # ЭТАП 5 (ЛР №5): Автоматический деплой игры на GitHub Pages
+  deploy_to_pages:
+    needs: build_game # Деплоим только успешно собранную игру
+    runs-on: ubuntu-latest
+    # Публикация в ветку gh-pages требует прав на запись содержимого репозитория
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download WebGL Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: WebGL-Build
+          path: Builds/WebGL
+
+      # Публикуем папку Builds/WebGL в специальную служебную ветку gh-pages
+      - name: Deploy to GitHub Pages
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: Builds/WebGL
+          branch: gh-pages # Ветка для хостинга страниц
