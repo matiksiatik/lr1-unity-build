@@ -13,3 +13,4 @@
 | 3 | Контейнеризация веб-сервера в Docker и раздача сжатых файлов со стороны Nginx | [LR3.md](LR3.md) |
 | 4 | Автоматизация тестирования (Unity Test Runner) в CI/CD — вариант 14: EnemyDeath PlayMode | [LR4.md](LR4.md) |
 | 5 | Автоматическая компиляция WebGL-игры в облаке и деплой на GitHub Pages | [LR5.md](LR5.md) |
+| 6 | Telegram-уведомления о результатах CI/CD пайплайна | [LR6.md](LR6.md) |
