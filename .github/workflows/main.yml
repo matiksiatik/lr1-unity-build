@@ -126,6 +126,9 @@ jobs:
           # Image version 4: поддержка entitlement-лицензирования Unity 6
           # (активация по UNITY_EMAIL/UNITY_PASSWORD)
           containerRegistryImageVersion: 4
+          # Классическая ULF-лицензия: builder извлекает из нее serial
+          # для активации контейнера (Unity 6, личный аккаунт)
+          unityLicense: ${{ secrets.UNITY_LICENSE }}
 
       # Сохраняем НАСТОЯЩИЕ скомпилированные файлы во временное облачное хранилище
       - name: Upload WebGL Artifact
