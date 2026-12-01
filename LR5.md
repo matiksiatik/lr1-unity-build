@@ -19,6 +19,13 @@
    `webGLCompressionFormat: 1` (Gzip) и `webGLDecompressionFallback: 1` (резервная декомпрессия).
 2. **Новая задача build_game.** В `.github/workflows/main.yml` добавлена тяжелая задача
    `build_game` (`needs: run_tests`) с официальным инструментом `game-ci/unity-builder@v4`:
+<<<<<<< HEAD
+   контейнер `unityci/editor` Unity 6 (`unityVersion: 6000.6.0f1`), лицензия активируется по
+   секретам `UNITY_EMAIL`/`UNITY_PASSWORD`, компиляцию выполняет C#-метод
+   `BuildManager.BuildWebGL` из ЛР №1 (`buildMethod:`), платформа `WebGL`. Кэш папки Library
+   (`Library-Build-...`) ускоряет повторные сборки. Скомпилированные файлы сохраняются в
+   артефакт `WebGL-Build` (upload-artifact).
+=======
    контейнер `unityci/editor` Unity 6 (`unityVersion: 6000.6.0f1`, `containerRegistryImageVersion: 4`
    — образы v4 поддерживают entitlement-активацию Unity 6), лицензия активируется по секретам
    `UNITY_EMAIL`/`UNITY_PASSWORD` и `unityLicense` (классический ULF-файл, полученный
@@ -26,6 +33,7 @@
    выполняет C#-метод `BuildManager.BuildWebGL` из ЛР №1 (`buildMethod:`), платформа `WebGL`.
    Кэш папки Library (`Library-Build-...`) ускоряет повторные сборки. Скомпилированные файлы
    сохраняются в артефакт `WebGL-Build` (upload-artifact).
+>>>>>>> main
 3. **Docker-образ с живой игрой.** Задача `build_docker_image` теперь (`needs: build_game`)
    скачивает реальный артефакт `WebGL-Build` (download-artifact) вместо генерации фейковых
    заглушек `touch` из ЛР №3 и публикует образ в GHCR с тегами `latest` и `github.sha`.
@@ -34,6 +42,14 @@
    в служебную ветку `gh-pages` экшеном `JamesIves/github-pages-deploy-action@v4`.
 5. **Включение хостинга.** Pages активирован однократно вручную: Settings → Pages →
    Source: Deploy from a branch → Branch: `gh-pages`, Folder: `/ (root)`.
+<<<<<<< HEAD
+6. **Зеркалирование** из ЛР №2 и **тесты** из ЛР №4 сохранены без изменений
+   (run_tests → mirror_repo, run_tests → build_game параллельно).
+
+## Скриншоты выполнения
+
+*Добавляются после прогона (см. ниже).*
+=======
    Сайт: <https://matiksiatik.github.io/lr1-unity-build/>
 6. **Зеркалирование** из ЛР №2 и **тесты** из ЛР №4 сохранены без изменений
    (run_tests → mirror_repo, run_tests → build_game параллельно).
@@ -63,6 +79,7 @@
 ![Пакет в GHCR](screenshots/lr5_04_package.png)
 
 *Рис. 4. Docker-образ в GHCR с тегами latest и sha — внутри живая игра вместо заглушек.*
+>>>>>>> main
 
 ## Контрольные вопросы
 
