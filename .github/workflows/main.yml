@@ -15,7 +15,6 @@ jobs:
       - name: Проверка структуры проекта
         run: |
           echo "=== Sanity Check: проверка структуры проекта ==="
-          this-command-does-not-exist-lr6-demo
           fail=0
           check_path() {
             if [ -e "$1" ]; then
